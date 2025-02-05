@@ -1,0 +1,18 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:context="com.einekratzekatze.batteryalarm.MainActivity">
+    <!-- Dark Mode Switch -->
+    <item
+        android:title="@string/dark_mode"
+        android:drawable="@drawable/thumb_icons"
+        app:showAsAction="ifRoom" />
+
+    <!-- Settings -->
+    <item
+        android:id="@+id/settings"
+        android:title="@string/settings"
+        app:showAsAction="never"
+        android:icon="@android:drawable/ic_menu_preferences" />
+
+</menu>
