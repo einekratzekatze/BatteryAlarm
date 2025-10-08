@@ -2,17 +2,12 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     tools:context="com.einekratzekatze.batteryalarm.MainActivity">
-    <!-- Dark Mode Switch -->
-    <item
-        android:title="@string/dark_mode"
-        android:drawable="@drawable/thumb_icons"
-        app:showAsAction="ifRoom" />
 
-    <!-- Settings -->
+    <!-- Dark Mode Toggle -->
     <item
-        android:id="@+id/settings"
-        android:title="@string/settings"
-        app:showAsAction="never"
-        android:icon="@android:drawable/ic_menu_preferences" />
+        android:id="@+id/action_theme_toggle"
+        android:title="Toggle Dark Mode"
+        android:icon="@drawable/baseline_dark_mode_24"
+        app:showAsAction="always" />
 
 </menu>
