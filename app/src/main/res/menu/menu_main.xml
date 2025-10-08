@@ -1,0 +1,13 @@
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:context="com.einekratzekatze.batteryalarm.MainActivity">
+
+    <!-- Dark Mode Toggle -->
+    <item
+        android:id="@+id/action_theme_toggle"
+        android:title="Toggle Dark Mode"
+        android:icon="@drawable/baseline_dark_mode_24"
+        app:showAsAction="always" />
+
+</menu>
