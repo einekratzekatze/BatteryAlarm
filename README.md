@@ -47,11 +47,10 @@ A simple, privacy-focused Android app that triggers customizable alarms when you
 
 ## Screenshots
 
-### Main Screen
-<!-- Add screenshot here: Alarm list view showing multiple alarms with different types -->
-
-### Alarm Creator
-<!-- Add screenshot here: Create/edit alarm screen with percentage slider and options -->
+<p align="center">
+  <img src="screenshots/Screenshot_20251009-025257.png" width="45%" />
+  <img src="screenshots/Screenshot_20251009-025305.png" width="45%" />
+</p>
 
 ## Installation
 
