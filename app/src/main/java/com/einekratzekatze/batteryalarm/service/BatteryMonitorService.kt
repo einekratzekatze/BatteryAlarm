@@ -33,7 +33,9 @@ import android.media.RingtoneManager
 import android.os.BatteryManager
 import android.os.Build
 import android.os.IBinder
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import com.einekratzekatze.batteryalarm.FullScreenAlarmActivity
 import com.einekratzekatze.batteryalarm.MainActivity
 import com.einekratzekatze.batteryalarm.R
@@ -92,7 +94,7 @@ class BatteryMonitorService : Service() {
 
         // Register trigger delete receiver
         val deleteFilter = IntentFilter(ACTION_TRIGGER_DELETED)
-        registerReceiver(triggerDeleteReceiver, deleteFilter, RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, triggerDeleteReceiver, deleteFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -108,9 +110,12 @@ class BatteryMonitorService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     private fun onBatteryChanged(currentLevel: Int, charging: Boolean) {
-        // Auto-dismiss depletion triggers when charging starts
         if (charging && !isCharging) {
-            firedTriggers.clear()
+            // Plugged in: dismiss any fired DISCHARGING triggers
+            dismissFiredTriggersByDirection(Direction.DISCHARGING)
+        } else if (!charging && isCharging) {
+            // Unplugged: dismiss any fired CHARGING triggers
+            dismissFiredTriggersByDirection(Direction.CHARGING)
         }
 
         if (previousBatteryLevel != -1) {
@@ -119,6 +124,16 @@ class BatteryMonitorService : Service() {
 
         previousBatteryLevel = currentLevel
         isCharging = charging
+
+        notificationManager.notify(NOTIFICATION_ID, createServiceNotification(currentLevel, charging))
+    }
+
+    private fun dismissFiredTriggersByDirection(direction: Direction) {
+        val allTriggers = triggerRepository.getAllTriggers()
+        val toRemove = firedTriggers.filter { triggerId ->
+            allTriggers.find { it.id == triggerId }?.direction == direction
+        }
+        toRemove.forEach { clearTriggerState(it) }
     }
 
     private fun checkTriggers(previousLevel: Int, currentLevel: Int, charging: Boolean) {
@@ -135,8 +150,8 @@ class BatteryMonitorService : Service() {
             }
 
             if (shouldTrigger && !firedTriggers.contains(trigger.id)) {
-                fireTrigger(trigger)
                 firedTriggers.add(trigger.id)
+                fireTrigger(trigger)
             }
 
             // Reset trigger if we've moved away from threshold
@@ -154,14 +169,22 @@ class BatteryMonitorService : Service() {
 
     private fun fireTrigger(trigger: BatteryTrigger) {
         if (trigger.actionType == ActionType.FULL_ALARM) {
-            // Start alarm sound service
+            // AlarmSoundService runs as a foreground service and owns the alarm notification
             val soundIntent = Intent(this, AlarmSoundService::class.java).apply {
                 putExtra(AlarmSoundService.EXTRA_TRIGGER_ID, trigger.id)
+                putExtra(AlarmSoundService.EXTRA_TRIGGER_LABEL, trigger.label)
+                putExtra(AlarmSoundService.EXTRA_TRIGGER_PERCENTAGE, trigger.percentage)
+                putExtra(AlarmSoundService.EXTRA_TRIGGER_DIRECTION, trigger.direction.name)
             }
-            startService(soundIntent)
+            try {
+                ContextCompat.startForegroundService(this, soundIntent)
+                return
+            } catch (e: Exception) {
+                // Fall through to a plain high-priority notification so the alert isn't lost
+                Log.e(TAG, "Could not start AlarmSoundService", e)
+            }
         }
 
-        // Create notification (full-screen intent will launch activity automatically)
         val notification = createTriggerNotification(trigger)
         val notificationId = trigger.id.hashCode()
         notificationManager.notify(notificationId, notification)
@@ -216,16 +239,23 @@ class BatteryMonitorService : Service() {
         }
     }
 
-    private fun createServiceNotification(): Notification {
+    private fun createServiceNotification(batteryPct: Int = -1, isCharging: Boolean = false): Notification {
         val intent = Intent(this, MainActivity::class.java)
         val pendingIntent = PendingIntent.getActivity(
             this, 0, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+        val contentText = if (batteryPct >= 0) {
+            val state = if (isCharging) "Charging" else "Discharging"
+            "$state · $batteryPct%"
+        } else {
+            "Monitoring battery level for triggers"
+        }
+
         return NotificationCompat.Builder(this, CHANNEL_SERVICE)
             .setContentTitle("Battery Monitor Active")
-            .setContentText("Monitoring battery level for triggers")
+            .setContentText(contentText)
             .setSmallIcon(R.drawable.baseline_add_24)
             .setContentIntent(pendingIntent)
             .setOngoing(true)
@@ -245,7 +275,7 @@ class BatteryMonitorService : Service() {
             ActionType.FULL_ALARM -> CHANNEL_FULL_ALARM
         }
 
-        val direction = if (trigger.direction == Direction.CHARGING) "charged to" else "depleted to"
+        val direction = trigger.direction.displayText
 
         val builder = NotificationCompat.Builder(this, channelId)
             .setContentTitle(trigger.label)
@@ -315,11 +345,12 @@ class BatteryMonitorService : Service() {
     }
 
     companion object {
+        private const val TAG = "BatteryMonitorService"
         private const val NOTIFICATION_ID = 1
         private const val CHANNEL_SERVICE = "battery_service"
         private const val CHANNEL_NORMAL = "battery_normal"
         private const val CHANNEL_ALARM = "battery_alarm"
-        private const val CHANNEL_FULL_ALARM = "battery_full_alarm"
+        const val CHANNEL_FULL_ALARM = "battery_full_alarm"
         private const val TRIGGER_RESET_THRESHOLD = 2 // Reset trigger when 2% away from threshold
 
         // Broadcast action for trigger deletion
@@ -340,7 +371,7 @@ class BatteryMonitorService : Service() {
                 ActionType.FULL_ALARM -> CHANNEL_FULL_ALARM
             }
 
-            val direction = if (trigger.direction == Direction.CHARGING) "charged to" else "depleted to"
+            val direction = trigger.direction.displayText
 
             val builder = NotificationCompat.Builder(context, channelId)
                 .setContentTitle(trigger.label)
@@ -393,8 +424,11 @@ class BatteryMonitorService : Service() {
                 // Start alarm sound for test
                 val soundIntent = Intent(context, AlarmSoundService::class.java).apply {
                     putExtra(AlarmSoundService.EXTRA_TRIGGER_ID, trigger.id)
+                    putExtra(AlarmSoundService.EXTRA_TRIGGER_LABEL, trigger.label)
+                    putExtra(AlarmSoundService.EXTRA_TRIGGER_PERCENTAGE, trigger.percentage)
+                    putExtra(AlarmSoundService.EXTRA_TRIGGER_DIRECTION, trigger.direction.name)
                 }
-                context.startService(soundIntent)
+                ContextCompat.startForegroundService(context, soundIntent)
             }
 
             return builder.build()

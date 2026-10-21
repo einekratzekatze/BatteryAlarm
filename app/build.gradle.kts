@@ -11,7 +11,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.einekratzekatze.batteryalarm"
+        applicationId = "io.github.einekratzekatze.batteryalarm"
         minSdk = 24
         targetSdk = 35
         versionCode = 1
@@ -68,6 +68,7 @@ dependencies {
 
     // Unit Testing
     testImplementation(libs.junit)
+    testImplementation("org.json:json:20231013")
     testImplementation("org.mockito:mockito-core:5.3.1")
     testImplementation("org.mockito:mockito-inline:5.2.0")
     testImplementation("org.mockito.kotlin:mockito-kotlin:5.1.0")

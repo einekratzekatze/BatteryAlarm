@@ -212,10 +212,10 @@ class BatteryTriggerLogicTest {
         // Start charging - should clear fired triggers
         logic.onBatteryChanged(20, charging = true, listOf(dischargeTrigger))
 
-        // Move below threshold again and stop charging
-        logic.onBatteryChanged(18, charging = false, listOf(dischargeTrigger))
+        // Charge above the threshold, then unplug
+        logic.onBatteryChanged(25, charging = false, listOf(dischargeTrigger))
 
-        // Move back to threshold - should fire again (was reset by charging)
+        // Deplete back to the threshold - should fire again (was reset by charging)
         val fired = logic.onBatteryChanged(20, charging = false, listOf(dischargeTrigger))
         assertEquals(1, fired.size)
     }

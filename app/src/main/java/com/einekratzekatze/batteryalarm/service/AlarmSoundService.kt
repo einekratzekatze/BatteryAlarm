@@ -19,7 +19,8 @@
 
 package com.einekratzekatze.batteryalarm.service
 
-import android.app.NotificationManager
+import android.app.Notification
+import android.app.PendingIntent
 import android.app.Service
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -32,12 +33,21 @@ import android.os.Build
 import android.os.IBinder
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.util.Log
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.einekratzekatze.batteryalarm.FullScreenAlarmActivity
+import com.einekratzekatze.batteryalarm.MainActivity
+import com.einekratzekatze.batteryalarm.R
+import com.einekratzekatze.batteryalarm.model.Direction
+import com.einekratzekatze.batteryalarm.receiver.AlarmDismissReceiver
 
 class AlarmSoundService : Service() {
 
     private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var currentTriggerId: String? = null
+    private var currentNotificationId: Int = 0
 
     private val stopAlarmReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -45,11 +55,8 @@ class AlarmSoundService : Service() {
                 val triggerId = intent.getStringExtra(EXTRA_TRIGGER_ID)
                 if (triggerId == currentTriggerId) {
                     stopAlarmSound()
-
-                    // Cancel the notification
-                    val notificationManager = context?.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-                    notificationManager?.cancel(triggerId.hashCode())
-
+                    @Suppress("DEPRECATION")
+                    stopForeground(true)
                     stopSelf()
                 }
             }
@@ -59,20 +66,37 @@ class AlarmSoundService : Service() {
     override fun onCreate() {
         super.onCreate()
 
-        // Register stop alarm receiver
         val filter = IntentFilter(ACTION_STOP_ALARM)
-        registerReceiver(stopAlarmReceiver, filter, RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(this, stopAlarmReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
 
         vibrator = getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        currentTriggerId = intent?.getStringExtra(EXTRA_TRIGGER_ID)
+        if (intent == null) {
+            // Restarted by the system after being killed; nothing to ring for
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        currentTriggerId = intent.getStringExtra(EXTRA_TRIGGER_ID)
+        val label = intent.getStringExtra(EXTRA_TRIGGER_LABEL) ?: "Battery Alarm"
+        val percentage = intent.getIntExtra(EXTRA_TRIGGER_PERCENTAGE, 0) ?: 0
+        val directionName = intent.getStringExtra(EXTRA_TRIGGER_DIRECTION)
+        val direction = Direction.entries.firstOrNull { it.name == directionName } ?: Direction.CHARGING
+
+        currentNotificationId = currentTriggerId?.hashCode() ?: DEFAULT_NOTIFICATION_ID
+        val notification = buildAlarmNotification(currentTriggerId ?: "", label, percentage, direction)
+        try {
+            startForeground(currentNotificationId, notification)
+        } catch (e: Exception) {
+            // Still ring even if the system refuses foreground status
+            Log.e(TAG, "startForeground failed", e)
+        }
 
         startAlarmSound()
         startVibration()
 
-        return START_STICKY
+        return START_NOT_STICKY
     }
 
     override fun onDestroy() {
@@ -82,6 +106,51 @@ class AlarmSoundService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    private fun buildAlarmNotification(
+        triggerId: String,
+        label: String,
+        percentage: Int,
+        direction: Direction
+    ): Notification {
+        val directionText = direction.displayText
+
+        val contentIntent = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val fullScreenIntent = Intent(this, FullScreenAlarmActivity::class.java).apply {
+            putExtra(FullScreenAlarmActivity.EXTRA_LABEL, label)
+            putExtra(FullScreenAlarmActivity.EXTRA_MESSAGE, "Battery $directionText $percentage%")
+            putExtra(FullScreenAlarmActivity.EXTRA_TRIGGER_ID, triggerId)
+        }
+        val fullScreenPendingIntent = PendingIntent.getActivity(
+            this, triggerId.hashCode(), fullScreenIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val dismissIntent = Intent(this, AlarmDismissReceiver::class.java).apply {
+            action = AlarmDismissReceiver.ACTION_DISMISS_ALARM
+            putExtra(AlarmDismissReceiver.EXTRA_TRIGGER_ID, triggerId)
+        }
+        val dismissPendingIntent = PendingIntent.getBroadcast(
+            this, triggerId.hashCode() + 1, dismissIntent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        return NotificationCompat.Builder(this, BatteryMonitorService.CHANNEL_FULL_ALARM)
+            .setContentTitle(label)
+            .setContentText("Battery $directionText $percentage%")
+            .setSmallIcon(R.drawable.baseline_add_24)
+            .setContentIntent(contentIntent)
+            .setFullScreenIntent(fullScreenPendingIntent, true)
+            .addAction(R.drawable.baseline_add_24, "Dismiss", dismissPendingIntent)
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .build()
+    }
 
     private fun startAlarmSound() {
         try {
@@ -106,7 +175,7 @@ class AlarmSoundService : Service() {
                 start()
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e(TAG, "Failed to start alarm sound", e)
         }
     }
 
@@ -142,7 +211,12 @@ class AlarmSoundService : Service() {
     }
 
     companion object {
+        private const val TAG = "AlarmSoundService"
         const val ACTION_STOP_ALARM = "com.einekratzekatze.batteryalarm.STOP_ALARM"
         const val EXTRA_TRIGGER_ID = "trigger_id"
+        const val EXTRA_TRIGGER_LABEL = "trigger_label"
+        const val EXTRA_TRIGGER_PERCENTAGE = "trigger_percentage"
+        const val EXTRA_TRIGGER_DIRECTION = "trigger_direction"
+        private const val DEFAULT_NOTIFICATION_ID = 2
     }
 }

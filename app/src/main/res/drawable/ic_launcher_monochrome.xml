@@ -1,0 +1,56 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <!-- Battery terminal (nub) -->
+  <path
+      android:pathData="M49.47,27.44L58.53,27.44A1.41,1.41 0,0 1,59.94 28.84L59.94,30.41A1.41,1.41 0,0 1,58.53 31.81L49.47,31.81A1.41,1.41 0,0 1,48.06 30.41L48.06,28.84A1.41,1.41 0,0 1,49.47 27.44z"
+      android:fillColor="#000000"/>
+  <!-- Battery body outline -->
+  <path
+      android:pathData="M41.19,30.88L66.81,30.88A4.06,4.06 0,0 1,70.88 34.94L70.88,76.5A4.06,4.06 0,0 1,66.81 80.56L41.19,80.56A4.06,4.06 0,0 1,37.13 76.5L37.13,34.94A4.06,4.06 0,0 1,41.19 30.88z"
+      android:strokeWidth="2.81"
+      android:fillColor="#00000000"
+      android:strokeColor="#000000"/>
+  <!-- Sound waves left (outer) -->
+  <path
+      android:pathData="M26.81,37.13Q19,54 26.81,70.88"
+      android:strokeWidth="2.81"
+      android:fillColor="#00000000"
+      android:strokeColor="#000000"
+      android:strokeLineCap="round"/>
+  <!-- Sound waves left (inner) -->
+  <path
+      android:pathData="M32.44,42.44Q26.81,54 32.44,65.56"
+      android:strokeWidth="2.81"
+      android:fillColor="#00000000"
+      android:strokeColor="#000000"
+      android:strokeLineCap="round"/>
+  <!-- Sound waves right (inner) -->
+  <path
+      android:pathData="M75.56,42.44Q81.19,54 75.56,65.56"
+      android:strokeWidth="2.81"
+      android:fillColor="#00000000"
+      android:strokeColor="#000000"
+      android:strokeLineCap="round"/>
+  <!-- Sound waves right (outer) -->
+  <path
+      android:pathData="M81.19,37.13Q89,54 81.19,70.88"
+      android:strokeWidth="2.81"
+      android:fillColor="#00000000"
+      android:strokeColor="#000000"
+      android:strokeLineCap="round"/>
+  <!-- Low battery fill (strip at bottom) -->
+  <path
+      android:pathData="M41.5,72.75L66.5,72.75A1.56,1.56 0,0 1,68.06 74.31L68.06,76.19A1.56,1.56 0,0 1,66.5 77.75L41.5,77.75A1.56,1.56 0,0 1,39.94 76.19L39.94,74.31A1.56,1.56 0,0 1,41.5 72.75z"
+      android:fillColor="#000000"/>
+  <!-- Exclamation mark — stem -->
+  <path
+      android:pathData="M53.22,40.25L54.78,40.25A1.41,1.41 0,0 1,56.19 41.66L56.19,58.84A1.41,1.41 0,0 1,54.78 60.25L53.22,60.25A1.41,1.41 0,0 1,51.81 58.84L51.81,41.66A1.41,1.41 0,0 1,53.22 40.25z"
+      android:fillColor="#000000"/>
+  <!-- Exclamation mark — dot -->
+  <path
+      android:pathData="M54,66.5m-2.81,0a2.81,2.81 0,1 1,5.63 0a2.81,2.81 0,1 1,-5.63 0"
+      android:fillColor="#000000"/>
+</vector>

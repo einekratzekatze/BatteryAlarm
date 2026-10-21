@@ -243,7 +243,10 @@ class AlarmCreatorActivity : AppCompatActivity() {
         }
 
         val notification = BatteryMonitorService.createTestNotification(this, testTrigger)
-        notificationManager.notify(System.currentTimeMillis().toInt(), notification)
+        // For a full alarm, AlarmSoundService posts and owns the notification
+        if (actionType != ActionType.FULL_ALARM) {
+            notificationManager.notify(System.currentTimeMillis().toInt(), notification)
+        }
     }
 
     private fun saveTrigger() {

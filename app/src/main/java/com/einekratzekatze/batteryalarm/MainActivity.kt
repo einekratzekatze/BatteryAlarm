@@ -23,7 +23,9 @@ import android.os.Build
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.provider.Settings
 import android.view.View
+import com.google.android.material.snackbar.Snackbar
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.recyclerview.widget.ItemTouchHelper
@@ -124,6 +126,37 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         loadTriggers()
+        updatePermissionWarning()
+    }
+
+    private var permissionSnackbar: Snackbar? = null
+
+    /** Keeps a persistent warning visible while a permission needed for reliable alarms is missing. */
+    private fun updatePermissionWarning() {
+        permissionSnackbar?.dismiss()
+        permissionSnackbar = null
+
+        val status = PermissionHelper.checkAllPermissions(this)
+        val (message, fix) = when {
+            !status.hasNotificationPermission ->
+                "Notifications are blocked - alarms cannot be shown" to {
+                    startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                }
+            !status.canUseFullScreenIntent ->
+                "Full screen alarms are not allowed - the screen won't wake" to {
+                    PermissionHelper.openFullScreenIntentSettings(this)
+                }
+            !status.isBatteryOptimizationDisabled ->
+                "Battery optimization may stop alarms from triggering" to {
+                    PermissionHelper.requestBatteryOptimizationExemption(this)
+                }
+            else -> return
+        }
+
+        permissionSnackbar = Snackbar.make(binding.root, message, Snackbar.LENGTH_INDEFINITE)
+            .setAction("Fix") { fix() }
+            .also { it.show() }
     }
 
     private fun setupRecyclerView() {

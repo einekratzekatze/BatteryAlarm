@@ -21,5 +21,7 @@ package com.einekratzekatze.batteryalarm.model
 
 enum class Direction {
     CHARGING,
-    DISCHARGING
+    DISCHARGING;
+
+    val displayText: String get() = if (this == CHARGING) "charged to" else "depleted to"
 }

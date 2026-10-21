@@ -34,7 +34,7 @@ class TriggerRepositoryTest {
         `when`(mockEditor.putString(anyString(), anyString())).thenReturn(mockEditor)
 
         // Simulate storage
-        `when`(mockPrefs.getString(anyString(), anyString())).thenAnswer { invocation ->
+        `when`(mockPrefs.getString(anyString(), org.mockito.ArgumentMatchers.any())).thenAnswer { invocation ->
             val key = invocation.getArgument<String>(0)
             val default = invocation.getArgument<String>(1)
             prefsStorage[key] ?: default
@@ -44,7 +44,7 @@ class TriggerRepositoryTest {
             val key = invocation.getArgument<String>(0)
             val value = invocation.getArgument<String>(1)
             prefsStorage[key] = value
-            null
+            mockEditor
         }.`when`(mockEditor).putString(anyString(), anyString())
 
         doAnswer {
